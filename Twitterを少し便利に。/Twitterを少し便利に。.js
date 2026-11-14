@@ -3,7 +3,7 @@
 // @name:ja			Twitterを少し便利に。
 // @name:en			Make Twitter a Little more Useful.
 // @namespace		https://greasyfork.org/ja/users/1023652
-// @version			2.7.0.10
+// @version			2.7.0.11
 // @description			で？みたいな機能の集まりだけど、きっとTwitterを少し便利にしてくれるはず。
 // @description:ja			で？みたいな機能の集まりだけど、きっとTwitterを少し便利にしてくれるはず。
 // @description:en			It's a collection of features like "So what?", but it will surely make Twitter a little more useful.
@@ -8578,7 +8578,8 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 				userHighlights: {},
 				userLists: {},
 				lists: {},
-				search: {}
+				search: {},
+				tweetDetail: {}
 			},
 			rateLimits: {
 				graphql: createRateLimitCache(endpointsGraphQL),
@@ -8661,98 +8662,101 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 		}
 
 
-		let getChallengeDataPromise = null;
-		async function getChallengeData({ refresh = false } = {}){
-			if(!refresh){
-				const cachedData = await getFromIndexedDB('MTLU_twitterApi', 'challengeData');
-				if(cachedData && cachedData.challengeCode)return cachedData;
-			}
-			if(getChallengeDataPromise)return getChallengeDataPromise;
-			getChallengeDataPromise = (async () => {
-				const res = await request({
-					url: 'https://x.com/home',
-					respType: 'text',
-					anonymous: false,
-					dontUseGenericHeaders: true,
-					headers: {
-						Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-						'Accept-Language': 'ja,en;q=0.9',
-						'Cache-Control': 'no-cache',
-					},
-					onlyResponse: false,
-				});
-				const html = res?.response ?? twitterHTML;
-				const storedChallengeData = await getFromIndexedDB('MTLU_twitterApi', 'challengeData');
-				let challengeKeyMatch = html.match(/(\d+):\s*["']ondemand\.s["']/);
-				if(challengeKeyMatch){
-					const doc = unsafeWindow.document;
+		async function getChallengeData(){
+			const res = await request({
+				url: 'https://x.com/home',
+				respType: 'text',
+				anonymous: false,
+				dontUseGenericHeaders: true,
+				headers: {
+					Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+					'Accept-Language': 'ja,en;q=0.9',
+					'Cache-Control': 'no-cache',
+				},
+				onlyResponse: false,
+			});
+			const html = res?.response ?? twitterHTML;
+			const challengeKeyMatch = html.match(/(\d+):\s*["']ondemand\.s["']/);
+			if(challengeKeyMatch){
+				const doc = new DOMParser().parseFromString(html, 'text/html');
 
-					const metaTag = doc.querySelector('meta[name="twitter-site-verification"]');
-					const verificationCode = metaTag?.content;
-					if(!verificationCode)throw new Error("Verification code not found");
+				const metaTag = doc.querySelector('meta[name="twitter-site-verification"]');
+				const verificationCode = metaTag?.content;
+				if(!verificationCode)throw new Error("Verification code not found");
 
-					const challengeKey = challengeKeyMatch[1];
-					const challengeCodeRegex = new RegExp(`\\b${challengeKey}:\\s*["']([a-zA-Z0-9_-]+)["']`);
-					const challengeCodeMatch = html.match(challengeCodeRegex);
-					if(!challengeCodeMatch){
-						throw new Error("Challenge code not found");
-					}
-
-					const challengeCode = challengeCodeMatch[1];
-					const svgRegex = /<svg\b[^>]*\bid="loading-x-anim-\d+"[^>]*>[\s\S]*?<\/svg>/g;
-					const svgs = [...html.matchAll(svgRegex)].map((match) => match[0]);
-					const challengeAnimationSvgCodes = svgs;
-					const jsUrl = `https://abs.twimg.com/responsive-web/client-web/ondemand.s.${challengeCode}a.js`;
-					const challengeJsCode = await request({ url: jsUrl, respType: 'text' });
-					const challengeData = {
-						verificationCode,
-						challengeCode,
-						challengeJsCode,
-						challengeAnimationSvgCodes,
-						expires: Date.now() + 60 * 60 * 1000, // 60 min
-					};
-					await saveToIndexedDB('MTLU_twitterApi', 'challengeData', challengeData);
-					return challengeData;
-				}else{
-					console.error("Using stored challenge data");
-					return storedChallengeData;
+				const challengeKey = challengeKeyMatch[1];
+				const challengeCodeRegex = new RegExp(`\\b${challengeKey}:\\s*["']([a-zA-Z0-9_-]+)["']`);
+				const challengeCodeMatch = html.match(challengeCodeRegex);
+				if(!challengeCodeMatch){
+					throw new Error("Challenge code not found");
 				}
-			})();
-			try{
-				return await getChallengeDataPromise;
-			}finally{
-				getChallengeDataPromise = null;
+
+				const challengeCode = challengeCodeMatch[1];
+				const svgRegex = /<svg\b[^>]*\bid="loading-x-anim-\d+"[^>]*>[\s\S]*?<\/svg>/g;
+				const svgs = [...html.matchAll(svgRegex)].map((match) => match[0]);
+				const challengeAnimationSvgCodes = svgs;
+				const jsUrl = `https://abs.twimg.com/responsive-web/client-web/ondemand.s.${challengeCode}a.js`;
+				const challengeJsCode = await request({ url: jsUrl, respType: 'text' });
+				const challengeData = {
+					verificationCode,
+					challengeCode,
+					challengeJsCode,
+					challengeAnimationSvgCodes,
+				};
+				return challengeData;
+			}else{
+				throw new Error("Challenge key not found");
 			}
 		}
 
 
-		let cachedAnimationKey = null;
-		let cachedChallengeExpires = 0;
-		let tmpData = {};
-		async function getXClientTransactionID({ method = 'GET', path = '/', refresh = false } = {}){
-			if(refresh || !cachedAnimationKey){
-				const challengeData = await getChallengeData({ refresh });
-				tmpData = { challengeData };
-				cachedAnimationKey = await getAnimationKey();
-				cachedChallengeExpires = challengeData.expires ?? 0;
+		let cachedTransactionData = null;
+		let transactionDataPromise = null;
+		async function getTransactionData({ refresh = false } = {}){
+			if(transactionDataPromise)return transactionDataPromise;
+			transactionDataPromise = (async () => {
+				if(!refresh){
+					if(cachedTransactionData)return cachedTransactionData;
+					const stored = await getFromIndexedDB('MTLU_twitterApi', 'transactionData');
+					if(stored?.animationKey && stored?.verificationCode){
+						cachedTransactionData = stored;
+						return stored;
+					}
+				}
+				const challengeData = await getChallengeData();
+				const animationKey = await getAnimationKey(challengeData);
+				const transactionData = {
+					animationKey,
+					verificationCode: challengeData.verificationCode,
+				};
+				await saveToIndexedDB('MTLU_twitterApi', 'transactionData', transactionData);
+				cachedTransactionData = transactionData;
+				return transactionData;
+			})();
+			try{
+				return await transactionDataPromise;
+			}finally{
+				transactionDataPromise = null;
 			}
-			const xClientTransactionID = await generateTransactionId(method, path, {
-				key: tmpData.challengeData.verificationCode,
-				keyBytes: Array.from(atob(tmpData.challengeData.verificationCode), (c) => c.charCodeAt(0)),
-				animationKey: cachedAnimationKey,
+		}
+		async function getXClientTransactionID({ method = 'GET', path = '/', refresh = false } = {}){
+			const { animationKey, verificationCode } = await getTransactionData({ refresh });
+			return generateTransactionId(method, path, {
+				key: verificationCode,
+				keyBytes: Array.from(atob(verificationCode), (c) => c.charCodeAt(0)),
+				animationKey,
 				defaultKeyword: 'obfiowerehiring',
 				additionalRandomNumber: 3
 			});
-			return xClientTransactionID;
 		}
-		async function getAnimationKey(){
-			if(!(tmpData.rowIndexKey && tmpData.frameTimeKeys))await getIndices();
+		async function getAnimationKey(challengeData){
+			const { rowIndexKey, frameTimeKeys } = getIndices(challengeData.challengeJsCode);
 			const parser = new DOMParser;
-			const svgs = tmpData.challengeData.challengeAnimationSvgCodes.map((html) => parser.parseFromString(html, 'image/svg+xml').documentElement);
-			const keyBytes = Array.from(atob(tmpData.challengeData.verificationCode), (c) => c.charCodeAt(0));
+			const svgs = challengeData.challengeAnimationSvgCodes.map((html) => parser.parseFromString(html, 'image/svg+xml').documentElement);
+			const keyBytes = Array.from(atob(challengeData.verificationCode), (c) => c.charCodeAt(0));
 			const totalTime = 4096;
-			const rowIndex = keyBytes[tmpData.rowIndexKey] % 16;
-			const frameTime = tmpData.frameTimeKeys.map((i) => keyBytes[i] % 16).reduce((a, b) => a * b, 1);
+			const rowIndex = keyBytes[rowIndexKey] % 16;
+			const frameTime = frameTimeKeys.map((i) => keyBytes[i] % 16).reduce((a, b) => a * b, 1);
 			const selectedSvg = svgs[keyBytes[5] % svgs.length];
 			const arr = parsePathToArray(selectedSvg);
 			const frameRow = arr[rowIndex].filter((x) => {
@@ -8761,14 +8765,16 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 			const targetTime = frameTime / totalTime;
 			return animate(frameRow, targetTime);
 		}
-		async function getIndices(){
-			const matches = [...tmpData.challengeData.challengeJsCode.matchAll(/\(\w\[(\d+)\],\s*16\)/g)];
+		function getIndices(challengeJsCode){
+			const matches = [...challengeJsCode.matchAll(/\(\w\[(\d+)\],\s*16\)/g)];
 			const indices = matches.map((match) => parseInt(match[1]));
 			if(indices.length < 4){
 				throw new Error('Couldn\'t extract keyByte indices from on_demand.js');
 			}
-			tmpData.rowIndexKey = indices[0];
-			tmpData.frameTimeKeys = indices.slice(1, 4);
+			return {
+				rowIndexKey: indices[0],
+				frameTimeKeys: indices.slice(1, 4),
+			};
 		}
 		function parsePathToArray(svgElement){
 			const paths = svgElement.querySelectorAll('path');
@@ -9226,7 +9232,8 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 			'userHighlights',
 			'userLists',
 			'lists',
-			'search'
+			'search',
+			'tweetDetail'
 		]);
 		function getTimelineTarget(cache, type, cacheKey){
 			if(singletonTimelineTypes.has(type)){
@@ -9272,7 +9279,7 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 					};
 					continue;
 				}
-				if(entryId.startsWith('profile-conversation')){
+				if(entryId.startsWith('profile-conversation') || entryId.startsWith('conversationthread-')){
 					const tweetIds = [];
 					newRawData[entryId] = entry;
 					const items = entry.content?.items;
@@ -9289,7 +9296,8 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 						tweetDisplayType: entry.content?.displayType,
 						controllerData: entry.content?.clientEventInfo?.details?.timelinesDetails?.controllerData,
 						tweetData: tweetIds.map((tweetId) => cache.entities.tweets[tweetId]).filter(Boolean),
-						allTweetIds: entry.content?.metadata?.conversationMetadata?.allTweetIds
+						allTweetIds: entry.content?.metadata?.conversationMetadata?.allTweetIds,
+						items: items ?? []
 					};
 					continue;
 				}
@@ -9327,6 +9335,14 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 						sortIndex: entry.sortIndex,
 						entryId,
 						listData: entry.content?.itemContent?.list
+					};
+				}
+				if(type === 'tweetDetail' && entry.content?.itemContent?.itemType === 'TimelineLabel'){
+					newRawData[entryId] = entry;
+					newContents[entryId] = {
+						entryId,
+						sortIndex: entry.sortIndex,
+						itemContent: entry.content.itemContent,
 					};
 				}
 			}
@@ -9480,6 +9496,104 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 		}
 
 
+		function createTweetDetailTimeline(){
+			const timeline = generateDefaultTimelineCache();
+			timeline.cursor.showMoreThreads = { entryId: null, sortIndex: null, value: null };
+			timeline.terminated = { top: false, bottom: false };
+			timeline.loaded = false;
+			timeline.spam = {
+				loaded: false,
+				cursor: {
+					top: { entryId: null, sortIndex: null, value: null },
+					bottom: { entryId: null, sortIndex: null, value: null },
+				},
+				terminated: { top: false, bottom: false },
+			};
+			return timeline;
+		}
+		function processTweetDetailInstructions({ instructions, cacheKey, spam = false, refresh = false }){
+			let timeline = twitterApiCache.timelines.tweetDetail[cacheKey];
+			if(!timeline || refresh || (!spam && instructions.some((item) => item.type === 'TimelineClearCache'))){
+				timeline = createTweetDetailTimeline();
+				twitterApiCache.timelines.tweetDetail[cacheKey] = timeline;
+			}
+			const target = spam ? timeline.spam : timeline;
+			const entries = [];
+			for(const instruction of instructions){
+				if(instruction.type === 'TimelineAddEntries')entries.push(...(instruction.entries ?? []));
+				if(instruction.type === 'TimelineReplaceEntry' && instruction.entry){
+					const id = instruction.entryIdToReplace;
+					const old = timeline.contents[id];
+					if(old)delete timeline.contentsBySortIndex[old.sortIndex];
+					delete timeline.contents[id];
+					delete timeline.rawData[id];
+					entries.push(instruction.entry);
+				}
+				if(instruction.type === 'TimelineAddToModule'){
+					const id = instruction.moduleEntryId;
+					const previous = [...entries].reverse().find((entry) => entry.entryId === id) ?? timeline.rawData[id];
+					if(!previous)throw new Error(`TweetDetail module not found: ${id}`);
+					const items = new Map((previous.content?.items ?? []).map((item) => [item.entryId, item]));
+					for(const item of instruction.moduleItems ?? [])items.set(item.entryId, item);
+					entries.push({ ...previous, content: { ...previous.content, items: [...items.values()] } });
+				}
+			}
+			const contentEntries = [];
+			for(const entry of entries){
+				const content = entry.content;
+				if(content?.entryType !== 'TimelineTimelineCursor'){
+					contentEntries.push(entry);
+					continue;
+				}
+				const position = { Top: 'top', Bottom: 'bottom', ShowMoreThreads: 'showMoreThreads' }[content.cursorType];
+				if(!position)continue;
+				const cursorTarget = position === 'showMoreThreads' ? timeline : target;
+				cursorTarget.cursor[position] = {
+					entryId: entry.entryId,
+					sortIndex: entry.sortIndex ?? null,
+					value: content.value ?? null,
+					displayTreatment: content.displayTreatment,
+				};
+				if(position !== 'showMoreThreads')target.terminated[position] = false;
+			}
+			processTimeline({ entries: contentEntries, type: 'tweetDetail', cacheKey });
+			// Empty pages must not retain the preceding page's newContents.
+			if(!contentEntries.length)timeline.newContents = generateDefaultTimelineCache().newContents;
+			for(const instruction of instructions){
+				if(instruction.type !== 'TimelineTerminateTimeline')continue;
+				const position = { Top: 'top', Bottom: 'bottom' }[instruction.direction];
+				if(position)target.terminated[position] = true;
+			}
+			target.loaded = true;
+			return timeline;
+		}
+		async function getTweetDetail(tweetId, place = 'bottom'){
+			if(!tweetId)throw new TypeError('tweetId is required');
+			if(!['top', 'bottom', 'refresh', 'showMoreThreads', 'spamTop', 'spamBottom'].includes(place)){
+				throw new TypeError(`Invalid TweetDetail place: ${place}`);
+			}
+			const cacheKey = String(tweetId);
+			const timeline = twitterApiCache.timelines.tweetDetail[cacheKey];
+			const spam = ['showMoreThreads', 'spamTop', 'spamBottom'].includes(place);
+			const position = place === 'spamTop' ? 'top' : place === 'spamBottom' ? 'bottom' : place;
+			const target = spam && place !== 'showMoreThreads' ? timeline?.spam : timeline;
+			const cursor = place === 'refresh' ? null : target?.cursor[position]?.value;
+			const snapshot = () => ({ ...timeline, apiRateLimit: getRateLimit('graphql', 'TweetDetail') });
+			if(place !== 'refresh'){
+				if(spam && !cursor)return timeline ? snapshot() : null;
+				if(target?.terminated[position] || (target?.loaded && !cursor))return snapshot();
+			}
+			return runWithPendingRequest(`timeline:tweetDetail:${cacheKey}:${place}:${cursor ?? ''}`, async () => {
+				const response = await requestGraphQL('TweetDetail', {
+					variables: { focalTweetId: cacheKey, referrer: 'tweet', ...(cursor ? { cursor } : {}) }
+				});
+				const instructions = response?.response?.data?.threaded_conversation_with_injections_v2?.instructions;
+				if(!Array.isArray(instructions))throw new Error('TweetDetail instructions not found');
+				const result = processTweetDetailInstructions({ instructions, cacheKey, spam, refresh: place === 'refresh' });
+				if(place === 'showMoreThreads')result.cursor.showMoreThreads = { entryId: null, sortIndex: null, value: null };
+				return { ...result, apiRateLimit: getRateLimit('graphql', 'TweetDetail') };
+			});
+		}
 		function getTweet(tweetId, refresh = false){
 			if(!tweetId){
 				throw new TypeError('tweetId is required');
@@ -9489,12 +9603,7 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 				return Promise.resolve({ ...cachedTweet, apiRateLimit: getRateLimit('graphql', 'TweetDetail') });
 			}
 			return runWithPendingRequest(`tweet:${tweetId}`, async () => {
-				const response = await requestGraphQL('TweetDetail', {
-					variables: { focalTweetId: String(tweetId) }
-				});
-				const instructions = response?.response?.data?.threaded_conversation_with_injections_v2?.instructions ?? [];
-				const entries = instructions.filter((instruction) => instruction.type === 'TimelineAddEntries').flatMap((instruction) => instruction.entries ?? []);
-				processGraphQL(entries);
+				await getTweetDetail(tweetId, 'refresh');
 				const tweet = twitterApiCache.entities.tweets[tweetId];
 				if(!tweet){
 					throw new Error(`TweetDetail did not contain tweet: ${tweetId}`);
@@ -9535,6 +9644,7 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 			},
 			init: initializeTwitterApiCache,
 			getTweet,
+			getTweetDetail,
 			getUser,
 			getHomeTimeline: getFollowingTimeline,
 			getFollowingTimeline,
