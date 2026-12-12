@@ -296,7 +296,8 @@
 			"settings": {
 				"displayName": "メニューボタンをカスタマイズ",
 				"description": "UIのメニューをカスタマイズします",
-				"toDisplay": "追加するボタン",
+				"toDisplay": "表示するボタン",
+				"articles": "記事",
 				"shortCutButton": "ショートカットボタン",
 				"shortCutButtonDisplayName": "表示する名前",
 				"shortCutButtonUri": "URI",
@@ -538,6 +539,7 @@
 				"displayName": "Customize Menu Button",
 				"description": "Customizes the UI menu",
 				"toDisplay": "Buttons to display",
+				"articles": "Articles",
 				"shortCutButton": "Shortcut Button ",
 				"shortCutButtonDisplayName": "Display Name",
 				"shortCutButtonUri": "URI",
@@ -1954,267 +1956,230 @@
 			return outerDiv;
 		}
 	}
+	const menuButtons = {
+		homeButton: {href: '/home', sortOnly: true},
+		exploreButton: {href: '/explore', sortOnly: true},
+		notificationsButton: {href: '/notifications', sortOnly: true},
+		connect_peopleButton: {href: '/i/connect_people', defaultVisible: true},
+		chatButton: {href: '/i/chat', alternateHref: '/messages', defaultVisible: true},
+		callsButton: {href: '/i/calls', defaultVisible: true},
+		grokButton: {href: '/i/grok', defaultVisible: true},
+		historyButton: {href: '/i/history', alternateHref: '/i/bookmarks', defaultVisible: true, icon: svgIconPaths.bookmark},
+		creatorStudioButton: {
+			href: '/i/jf/creators/studio',
+			defaultVisible: true,
+			icon: 'M7 6h10v2h-1v2.7l3.316 4.97c.446.67.684 1.46.684 2.26 0 2.25-1.822 4.07-4.07 4.07H8.07C5.822 22 4 20.18 4 17.93c0-.8.238-1.59.684-2.26L8 10.7V8H7V6zm9.742 9.42c-.227-.04-.531-.08-.873-.12-.757-.08-1.62-.13-2.25-.06-.572.07-.983.15-1.424.24h-.005c-.445.09-.92.19-1.571.26-.869.11-1.922.03-2.707-.05-.288-.04-.55-.07-.769-.1l-.795 1.19c-.227.34-.348.74-.348 1.15C6 19.07 6.927 20 8.07 20h7.86c1.143 0 2.07-.93 2.07-2.07 0-.41-.121-.81-.348-1.15l-.91-1.36zM10 3c-.552 0-1 .45-1 1s.448 1 1 1 1-.45 1-1-.448-1-1-1zm3.5-2c-.828 0-1.5.67-1.5 1.5S12.672 4 13.5 4 15 3.33 15 2.5 14.328 1 13.5 1z',
+		},
+		articlesButton: {href: '/compose/articles', defaultVisible: true},
+		premiumButton: {href: '/i/premium_sign_up', defaultVisible: true},
+		profileButton: {href: '/$MYNAME', sortOnly: true},
+		listsButton: {href: '/$MYNAME/lists', icon: svgIconPaths.list},
+		communitiesButton: {
+			href: '/$MYNAME/communities',
+			icon: 'M7.501 19.917L7.471 21H.472l.029-1.027c.184-6.618 3.736-8.977 7-8.977.963 0 1.95.212 2.87.672-.444.478-.851 1.03-1.212 1.656-.507-.204-1.054-.329-1.658-.329-2.767 0-4.57 2.223-4.938 6.004H7.56c-.023.302-.05.599-.059.917zm15.998.056L23.528 21H9.472l.029-1.027c.184-6.618 3.736-8.977 7-8.977s6.816 2.358 7 8.977zM21.437 19c-.367-3.781-2.17-6.004-4.938-6.004s-4.57 2.223-4.938 6.004h9.875zm-4.938-9c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5S20 4.57 20 6.5s-1.57 3.5-3.5 3.5zm0-5c-.827 0-1.5.673-1.5 1.5s.673 1.5 1.5 1.5 1.5-.673 1.5-1.5S17.327 5 16.5 5zM7.5 3C9.433 3 11 4.57 11 6.5S9.433 10 7.5 10 4 8.43 4 6.5 5.567 3 7.5 3zm0 2C6.673 5 6 5.673 6 6.5S6.673 8 7.5 8 9 7.327 9 6.5 8.327 5 7.5 5z',
+		},
+		businessButton: {
+			href: '/i/verified-orgs-signup',
+			alternateHref: '/i/premium-business',
+			icon: 'M7.323 2h11.443l-3 5h6.648L6.586 22.83 7.847 14H2.523l4.8-12zm1.354 2l-3.2 8h4.676l-.739 5.17L17.586 9h-5.352l3-5H8.677z',
+		},
+		adsButton: {
+			href: 'https://ads.x.com/?ref=gl-tw-tw-twitter-ads-rweb',
+			icon: 'M1.996 5.5c0-1.38 1.119-2.5 2.5-2.5h15c1.38 0 2.5 1.12 2.5 2.5v13c0 1.38-1.12 2.5-2.5 2.5h-15c-1.381 0-2.5-1.12-2.5-2.5v-13zm2.5-.5c-.277 0-.5.22-.5.5v13c0 .28.223.5.5.5h15c.276 0 .5-.22.5-.5v-13c0-.28-.224-.5-.5-.5h-15zm8.085 5H8.996V8h7v7h-2v-3.59l-5.293 5.3-1.415-1.42L12.581 10z',
+		},
+		createYourSpaceButton: {
+			href: '/i/spaces/start',
+			icon: 'M12 22.25c-4.99 0-9.18-3.393-10.39-7.994l1.93-.512c.99 3.746 4.4 6.506 8.46 6.506s7.47-2.76 8.46-6.506l1.93.512c-1.21 4.601-5.4 7.994-10.39 7.994zM5 11.5c0 3.866 3.13 7 7 7s7-3.134 7-7V8.75c0-3.866-3.13-7-7-7s-7 3.134-7 7v2.75zm12-2.75v2.75c0 2.761-2.24 5-5 5s-5-2.239-5-5V8.75c0-2.761 2.24-5 5-5s5 2.239 5 5zM11.25 8v4.25c0 .414.34.75.75.75s.75-.336.75-.75V8c0-.414-.34-.75-.75-.75s-.75.336-.75.75zm-3 1v2.25c0 .414.34.75.75.75s.75-.336.75-.75V9c0-.414-.34-.75-.75-.75s-.75.336-.75.75zm7.5 0c0-.414-.34-.75-.75-.75s-.75.336-.75.75v2.25c0 .414.34.75.75.75s.75-.336.75-.75V9z',
+		},
+		settingsAndPrivacy: {href: '/settings', icon: svgIconPaths.settings},
+		shortCutButton1: {shortcut: 1},
+		shortCutButton2: {shortcut: 2},
+		shortCutButton3: {shortcut: 3},
+		shortCutButton4: {shortcut: 4},
+	};
+
+	function getMenuButtonSettings(){
+		const settings = scriptSettings.customizeMenuButton ?? {};
+		const renamedButtons = {
+			messagesButton: 'chatButton',
+			bookmarksButton: 'historyButton',
+			verifiedOrgButton: 'businessButton',
+			jobsButton: 'businessButton',
+			monetizationButton: 'creatorStudioButton',
+		};
+		const toAddOptions = {...settings.toAddOptions};
+		for(const [previous, current] of Object.entries(renamedButtons)){
+			if(toAddOptions[previous] !== undefined){
+				toAddOptions[current] ??= toAddOptions[previous];
+			}
+		}
+
+		const savedOrder = Array.isArray(settings.buttonSorting) ? settings.buttonSorting : [];
+		const order = savedOrder
+			.filter(id => !Object.hasOwn(renamedButtons, id) || !savedOrder.includes(renamedButtons[id]))
+			.map(id => Object.hasOwn(renamedButtons, id) ? renamedButtons[id] : id)
+			.filter(id => Object.hasOwn(menuButtons, id));
+		return {
+			...settings,
+			toAddOptions,
+			buttonSorting: [...new Set([...order, ...Object.keys(menuButtons)])],
+		};
+	}
+
+	function getMenuButtonLabel(id){
+		const settingsText = envText.customizeMenuButton.settings;
+		const {shortcut} = menuButtons[id];
+		if(shortcut)return settingsText.shortCutButton + shortcut;
+		if(id === 'articlesButton')return settingsText.articles;
+		return twitterTextI18n.getText(id.replace(/Button$/, ''));
+	}
+
 	async function customizeMenuButton(){
-		if(!sessionData.customizeMenuButton)sessionData.customizeMenuButton = {};
-		if(sessionData.customizeMenuButton?.observer)return;
-		//const thisScriptSettings = scriptSettings.customizeMenuButton;
-		//const thisFunctionText = envText.customizeMenuButton;
-		const moreMenuButton = await waitElementAndGet({query: 'button[data-testid="AppTabBar_More_Menu"]', searchFunction: 'querySelector', interval: 100, retry: 10});
-		if(!moreMenuButton)return;
-		const appTabBar = moreMenuButton.parentNode;
-		let breaking = false;
-		if(!sessionData.customizeMenuButton.observer){
-			const observer = new MutationObserver(mutations=>{
-				if(breaking || sessionData.customizeMenuButton.isRunning)return;
-				breaking = true;
-				appTabBar.querySelectorAll('[clonedButton="true"]').forEach(e=>e.remove());
-				addAndSort().finally(()=>{
-					sessionData.customizeMenuButton.isRunning = false;
-				});
-				setTimeout(()=>{
-					breaking = false;
-				}, 200);
-			});
-			observer.observe(appTabBar, {childList: true, subtree: false, attributes: true});
-			if(!sessionData.customizeMenuButton)sessionData.customizeMenuButton = {};
-			sessionData.customizeMenuButton.observer = observer;
+		const previous = sessionData.customizeMenuButton;
+		if(!isPC || !scriptSettings.makeTwitterLittleUseful.featuresToggle?.customizeMenuButton){
+			previous?.restore();
+			delete sessionData.customizeMenuButton;
+			return;
 		}
-		const userData = sessionStorage.userData?.screenName !== undefined ? sessionStorage.userData : await fetchUserData();
-		sessionData.customizeMenuButton.addAndSort = addAndSort;
+		if(previous?.nav.isConnected)return;
+		previous?.restore();
 
-		addAndSort();
-		async function addAndSort(){
-			sessionData.customizeMenuButton.isRunning = true;
-			const thisScriptSettings = scriptSettings.customizeMenuButton;
-			const options = {
-				"homeButton": {
-					"href": "/home",
-					"defaultSettings": true,
-				},
-				"exploreButton": {
-					"href": "/explore",
-					"defaultSettings": true,
-				},
-				"notificationsButton": {
-					"href": "/notifications",
-					"defaultSettings": true,
-				},
-				"connect_peopleButton":{
-					"href": "/i/connect_people",
-					"defaultSettings": true,
-				},
-				"chatButton": {
-					"href": "/i/chat",
-					"defaultSettings": true,
-					//"text": twitterTextI18n.getText("chat"),
-				},
-				"callsButton": {
-					"href": "/i/calls",
-					"defaultSettings": true,
-					"text": twitterTextI18n.getText("calls"),
-				},
-				"grokButton": {
-					"href": "/i/grok",
-					"defaultSettings": true,
-					"text": twitterTextI18n.getText("grok"),
-				},
-				"listsButton": {
-					"href": `/${userData.screenName}/lists`,
-					"defaultSettings": true,
-					"icon": svgIconPaths.list,
-					"text": twitterTextI18n.getText("lists")
-				},
-				"bookmarksButton": {
-					"href": "/i/bookmarks",
-					"defaultSettings": true,
-					"icon": svgIconPaths.bookmark,
-					"text": twitterTextI18n.getText("bookmarks")
-				},
-				"historyButton": {
-					"href": "/i/history",
-					"defaultSettings": true,
-					"text": twitterTextI18n.getText("history")
-				},
-				"communitiesButton": {
-					"href": `/${userData.screenName}/communities`,
-					"defaultSettings": true,
-					"text": twitterTextI18n.getText("communities")
-				},
-				"premiumButton": {
-					"href": "/i/premium_sign_up",
-					"defaultSettings": false,
-					"text": twitterTextI18n.getText("premium")
-				},
-				"businessButton": {
-					"href": "/i/premium-business",
-					"defaultSettings": false,
-					"text": twitterTextI18n.getText("business")
-				},
-				"profileButton": {
-					"href": `/${userData.screenName}`,
-					"defaultSettings": true,
-				},
-				"creatorStudioButton": {
-					"href": "/i/jf/creators/studio",
-					"defaultSettings": false,
-					"icon": "M7 6h10v2h-1v2.7l3.316 4.97c.446.67.684 1.46.684 2.26 0 2.25-1.822 4.07-4.07 4.07H8.07C5.822 22 4 20.18 4 17.93c0-.8.238-1.59.684-2.26L8 10.7V8H7V6zm9.742 9.42c-.227-.04-.531-.08-.873-.12-.757-.08-1.62-.13-2.25-.06-.572.07-.983.15-1.424.24h-.005c-.445.09-.92.19-1.571.26-.869.11-1.922.03-2.707-.05-.288-.04-.55-.07-.769-.1l-.795 1.19c-.227.34-.348.74-.348 1.15C6 19.07 6.927 20 8.07 20h7.86c1.143 0 2.07-.93 2.07-2.07 0-.41-.121-.81-.348-1.15l-.91-1.36zM10 3c-.552 0-1 .45-1 1s.448 1 1 1 1-.45 1-1-.448-1-1-1zm3.5-2c-.828 0-1.5.67-1.5 1.5S12.672 4 13.5 4 15 3.33 15 2.5 14.328 1 13.5 1z",
-					"text": twitterTextI18n.getText("creatorStudio")
-				},
-				"adsButton": {
-					"href": "https://ads.x.com/?ref=gl-tw-tw-twitter-ads-rweb",
-					"defaultSettings": false,
-					"icon": "M1.996 5.5c0-1.38 1.119-2.5 2.5-2.5h15c1.38 0 2.5 1.12 2.5 2.5v13c0 1.38-1.12 2.5-2.5 2.5h-15c-1.381 0-2.5-1.12-2.5-2.5v-13zm2.5-.5c-.277 0-.5.22-.5.5v13c0 .28.223.5.5.5h15c.276 0 .5-.22.5-.5v-13c0-.28-.224-.5-.5-.5h-15zm8.085 5H8.996V8h7v7h-2v-3.59l-5.293 5.3-1.415-1.42L12.581 10z",
-					"text": twitterTextI18n.getText("ads")
-				},
-				"createYourSpaceButton": {
-					"href": "/i/spaces/start",
-					"defaultSettings": false,
-					"icon": "M12 22.25c-4.99 0-9.18-3.393-10.39-7.994l1.93-.512c.99 3.746 4.4 6.506 8.46 6.506s7.47-2.76 8.46-6.506l1.93.512c-1.21 4.601-5.4 7.994-10.39 7.994zM5 11.5c0 3.866 3.13 7 7 7s7-3.134 7-7V8.75c0-3.866-3.13-7-7-7s-7 3.134-7 7v2.75zm12-2.75v2.75c0 2.761-2.24 5-5 5s-5-2.239-5-5V8.75c0-2.761 2.24-5 5-5s5 2.239 5 5zM11.25 8v4.25c0 .414.34.75.75.75s.75-.336.75-.75V8c0-.414-.34-.75-.75-.75s-.75.336-.75.75zm-3 1v2.25c0 .414.34.75.75.75s.75-.336.75-.75V9c0-.414-.34-.75-.75-.75s-.75.336-.75.75zm7.5 0c0-.414-.34-.75-.75-.75s-.75.336-.75.75v2.25c0 .414.34.75.75.75s.75-.336.75-.75V9z",
-					"text": twitterTextI18n.getText("createYourSpace")
-				},
-				"settingsAndPrivacy": {
-					"href": "/settings",
-					"defaultSettings": false,
-					"icon": svgIconPaths.settings,
-					"text": twitterTextI18n.getText("settingsAndPrivacy")
-				},
-				"shortCutButton1": {
-					"href": thisScriptSettings.shortCutButton1Uri.replace('$MYNAME', userData.screenName),
-					"icon": "M8 6h10v10h-2V9.41L5.957 19.46l-1.414-1.42L14.586 8H8V6z",
-					"text": thisScriptSettings.shortCutButton1DisplayName,
-				},
-				"shortCutButton2": {
-					"href": thisScriptSettings.shortCutButton2Uri.replace('$MYNAME', userData.screenName),
-					"icon": "M8 6h10v10h-2V9.41L5.957 19.46l-1.414-1.42L14.586 8H8V6z",
-					"text": thisScriptSettings.shortCutButton2DisplayName,
-				},
-				"shortCutButton3": {
-					"href": thisScriptSettings.shortCutButton3Uri.replace('$MYNAME', userData.screenName),
-					"icon": "M8 6h10v10h-2V9.41L5.957 19.46l-1.414-1.42L14.586 8H8V6z",
-					"text": thisScriptSettings.shortCutButton3DisplayName,
-				},
-				"shortCutButton4": {
-					"href": thisScriptSettings.shortCutButton4Uri.replace('$MYNAME', userData.screenName),
-					"icon": "M8 6h10v10h-2V9.41L5.957 19.46l-1.414-1.42L14.586 8H8V6z",
-					"text": thisScriptSettings.shortCutButton4DisplayName,
-				},
-			};
-			const buttonOptionsByHref = Object.keys(options).reduce((acc, key) => {
-				const option = options[key];
-				acc[option.href] = { key, option };
-				return acc;
-			}, {});
-			const buttonElementTemplate = moreMenuButton.cloneNode(true);
-			const elementToClone = document.createElement('a');
-			elementToClone.style = buttonElementTemplate.style.cssText;
-			elementToClone.className = buttonElementTemplate.className;
-			while(buttonElementTemplate.firstChild){
-				elementToClone.appendChild(buttonElementTemplate.firstChild);
-			}
-			for(let i=0; i < thisScriptSettings.buttonSorting?.length || 0; i++){
-				let key = thisScriptSettings.buttonSorting[i];
-				const nameChangedKeys = {
-					"messagesButton": "chatButton",
-					"jobsButton": "businessButton",
-					"verifiedOrgButton": "businessButton",
-					"monetizationButton": "creatorStudioButton",
-				}
-				if(nameChangedKeys[key]){
-					const originalKey = key;
-					key = nameChangedKeys[originalKey];
-					thisScriptSettings.buttonSorting[i] = key;
-					if(thisScriptSettings.toAddOptions[originalKey]){
-						thisScriptSettings.toAddOptions[key] = true;
-					}
-					delete thisScriptSettings.toAddOptions[originalKey];
-					await saveSettings();
-				}
-				const option = options[key];
-				if(!option)continue;
-				const existButton = appTabBar.querySelectorAll(`a[href="${option.href}"]`);
-				if(!thisScriptSettings.toAddOptions[key]){
-					if(thisScriptSettings.toAddOptions[key] === undefined){
-						if(option.defaultSettings === false){
-							if(existButton.length > 0){
-								existButton[0].setAttribute('customizeMenuButtonChecked', 'true');
-								existButton[0].style.display = "none";
-							}
-							continue;
-						}
-					}else{
-						if(existButton.length > 0){
-							existButton[0].setAttribute('customizeMenuButtonChecked', 'true');
-							existButton[0].style.display = "none";
-						}
-						continue;
-					}
-				}
-				if(existButton.length > 0){
-					if(existButton.length > 1){
-						for(let j=1;j<existButton.length;j++){
-							const target = existButton[j];
-							if(target.getAttribute('clonedButton') === "true"){
-								target.remove();
-							}else{
-								target.setAttribute('customizeMenuButtonChecked', 'true');
-								appTabBar.insertBefore(target, moreMenuButton);
-							}
-						}
-						continue;
-					}
-					existButton[0].setAttribute('customizeMenuButtonChecked', 'true');
-					appTabBar.insertBefore(existButton[0], moreMenuButton);
-					continue;
-				};
-				const button = elementToClone.cloneNode(true);
+		const moreSelector = 'button[data-testid="AppTabBar_More_Menu"]';
+		const moreButton = await waitElementAndGet({query: 'header nav > ' + moreSelector, interval: 100, retry: 10});
+		if(!moreButton || !scriptSettings.makeTwitterLittleUseful.featuresToggle?.customizeMenuButton)return;
+		const nav = moreButton.parentElement;
+		if(sessionData.customizeMenuButton?.nav === nav)return;
 
-				const buttonText = button.querySelector('span');
-				if(buttonText?.innerText)buttonText.innerText = option.text;
-				button.setAttribute('aria-label', key);
-				button.setAttribute('customizeMenuButtonChecked', 'true');
-				button.setAttribute('clonedButton', 'true');
-				button.target = "_blank";
-				button.rel = "noopener nofollow";
-				button.style.display = "flex";
-				button.href = option.href;
-				if(option.icon){
-					button.querySelector('svg g').innerHTML = `<path d="${option.icon}"></path>`;
-				}
-				addClickButtonEvent(button);
-				appTabBar.insertBefore(button, moreMenuButton);
+		let originalOrder = [];
+		const hiddenButtons = new Map();
+		const addedButtons = [];
+		const observer = new MutationObserver(records => {
+			if(records.some(({target}) => target === nav || target.parentElement === nav || target.closest?.(moreSelector))){
+				applySettings();
 			}
-			const unknownButtons = appTabBar.querySelectorAll(`a:not([customizeMenuButtonChecked="true"])`);
-			if(unknownButtons.length){
-				for(let i=0;i<unknownButtons.length;i++){
-					const b = unknownButtons[i];
-					b.setAttribute('unknownButton', 'true');
-					appTabBar.insertBefore(b, moreMenuButton);
-				}
-			}
-			sessionData.customizeMenuButton.isRunning = false;
-			return "done";
+		});
+		sessionData.customizeMenuButton = {nav, applySettings, restore};
+		applySettings();
+
+		function clearChanges(){
+			addedButtons.forEach(button => button.remove());
+			addedButtons.length = 0;
+			hiddenButtons.forEach((display, button) => button.style.display = display);
+			hiddenButtons.clear();
 		}
-		return "done";
-		function addClickButtonEvent(button, target){
-			button.addEventListener('mouseenter',()=>{
-				button.firstChild.style.backgroundColor = colors.getWithAlpha("fontColor", 0.1);
-				button.firstChild.style.borderRadius = "9999px";
 
-			});
-			button.addEventListener('mouseleave', resetStyles);
-			button.addEventListener('touchend',  resetStyles);
-			button.addEventListener('touchcancel', resetStyles);
-			button.addEventListener('pointerleave', resetStyles);
-			function resetStyles(){
-				button.firstChild.style.backgroundColor = '';
+		function restore(){
+			observer.disconnect();
+			clearChanges();
+			const more = nav.querySelector(':scope > ' + moreSelector);
+			if(more)placeButtons(originalOrder.filter(button => button.parentElement === nav), more);
+		}
+
+		function placeButtons(buttons, more){
+			let next = more;
+			for(const button of buttons.toReversed()){
+				if(button.nextElementSibling !== next)nav.insertBefore(button, next);
+				next = button;
 			}
-			button.addEventListener('click',async (event)=>{
+		}
+
+		function applySettings(){
+			observer.disconnect();
+			try{
+				clearChanges();
+				const more = nav.querySelector(':scope > ' + moreSelector);
+				if(!more)return;
+				const nativeButtons = Array.from(nav.querySelectorAll(':scope > a[href]'));
+				originalOrder = originalOrder.filter(button => nativeButtons.includes(button));
+				originalOrder.push(...nativeButtons.filter(button => !originalOrder.includes(button)));
+				const screenName = nav.querySelector('[data-testid="AppTabBar_Profile_Link"]')?.pathname.split('/')[1]
+					|| sessionData.userData?.screenName;
+				const settings = getMenuButtonSettings();
+				const sortedButtons = [];
+
+				for(const id of settings.buttonSorting){
+					const option = menuButtons[id];
+					const selected = settings.toAddOptions[id];
+					const visible = option.sortOnly || (selected ?? option.defaultVisible ?? false);
+					const href = option.href?.includes('$MYNAME') && !screenName
+						? null
+						: option.href?.replace('$MYNAME', screenName);
+					const url = href && new URL(href, location.origin);
+					const nativeButton = url && nativeButtons.find(button =>
+						button.origin === url.origin && (button.pathname === url.pathname || button.pathname === option.alternateHref)
+					);
+					if(nativeButton){
+						if(!visible){
+							hiddenButtons.set(nativeButton, nativeButton.style.display);
+							nativeButton.style.display = 'none';
+						}
+						sortedButtons.push(nativeButton);
+					}else if(selected === true){
+						const button = createButton(more, id, option, href, settings, screenName);
+						if(button){
+							addedButtons.push(button);
+							sortedButtons.push(button);
+						}
+					}
+				}
+
+				sortedButtons.push(...nativeButtons.filter(button => !sortedButtons.includes(button)));
+				placeButtons(sortedButtons, more);
+			}finally{
+				observer.observe(nav, {childList: true, subtree: true, attributes: true, attributeFilter: ['href']});
+			}
+		}
+
+		function createButton(more, id, option, href, settings, screenName){
+			const {shortcut} = option;
+			const icon = shortcut ? 'M8 6h10v10h-2V9.41L5.957 19.46l-1.414-1.42L14.586 8H8V6z' : option.icon;
+			const address = shortcut ? settings[id + 'Uri'] : href;
+			if(!icon || typeof address !== 'string' || !address.trim() || (!screenName && address.includes('$MYNAME')))return;
+			let url;
+			try{
+				url = new URL(address.trim().replaceAll('$MYNAME', () => screenName), location.origin);
+			}catch{
+				return;
+			}
+			if(!['https:', 'http:'].includes(url.protocol))return;
+
+			const content = more.firstElementChild?.cloneNode(true);
+			const svg = content?.querySelector('svg');
+			if(!svg)return;
+			const paths = svg.querySelector('g') ?? svg;
+			const path = document.createElementNS(svg.namespaceURI, 'path');
+			path.setAttribute('d', icon);
+			paths.replaceChildren(path);
+
+			const savedLabel = shortcut && settings[id + 'DisplayName'];
+			const label = (typeof savedLabel === 'string' && savedLabel.trim()) || getMenuButtonLabel(id);
+			const text = content.querySelector('span');
+			if(text)text.textContent = label;
+			const button = document.createElement('a');
+			button.href = url.href;
+			button.className = more.className;
+			button.style.cssText = more.style.cssText;
+			button.setAttribute('aria-label', label);
+			button.appendChild(content);
+			button.addEventListener('mouseenter', () => {
+				content.style.backgroundColor = colors.getWithAlpha('fontColor', 0.1);
+				content.style.borderRadius = '9999px';
+			});
+			button.addEventListener('mouseleave', () => content.style.backgroundColor = '');
+
+			if(url.origin === location.origin){
+				button.addEventListener('click', event => {
+					if(event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+					if(url.pathname === location.pathname)return;
 					event.preventDefault();
-					if(button.href.match(/^(\/.+|https:\/\/x\.com\/)/)){
-						event.stopPropagation();
-						navigateTo(button.href);
-					}
-			});
+					event.stopPropagation();
+					navigateTo(url.href);
+				});
+			}else{
+				button.target = '_blank';
+				button.rel = 'noopener';
+			}
+			return button;
 		}
 	}
 
@@ -4852,31 +4817,17 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 
 		function createcustomizeMenuButtonSettingsPage(){
 			const settingsTarget = settingTargets.customizeMenuButton;
-			const scriptSetting = scriptSettings.customizeMenuButton;
+			const scriptSetting = getMenuButtonSettings();
 			const settingText = envText.customizeMenuButton.settings;
 			settingsTarget.specificSave = save;
 			const page = createSettingsPageTemplate(settingsTarget.targetName);
-			const settingEntries = [
-				{type: 'text', text: settingText.toAdd, size: "2em", weight: "400", position: "left", isHTML: false},
-				{id: "connect_peopleButton", name: twitterTextI18n.getText("connect_people"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: false},
-				{id: "chatButton", name: twitterTextI18n.getText("chat"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: true},
-				{id: "callsButton", name: twitterTextI18n.getText("calls"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: true},
-				{id: "grokButton", name: twitterTextI18n.getText("grok"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: true},
-				{id: "listsButton", name: twitterTextI18n.getText("lists"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: false},
-				{id: "bookmarksButton", name: twitterTextI18n.getText("bookmarks"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: true},
-				{id: "historyButton", name: twitterTextI18n.getText("history"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: true},
-				{id: "communitiesButton", name: twitterTextI18n.getText("communities"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: true},
-				{id: "businessButton", name: twitterTextI18n.getText("business"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: false},
-				{id: "premiumButton", name: twitterTextI18n.getText("premium"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: false},
-				{id: "creatorStudioButton", name: twitterTextI18n.getText("creatorStudio"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: false},
-				{id: "adsButton", name: twitterTextI18n.getText("ads"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: false},
-				{id: "createYourSpaceButton", name: twitterTextI18n.getText("createYourSpace"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: false},
-				{id: "settingsAndPrivacy", name: twitterTextI18n.getText("settingsAndPrivacy"), type: 'toggleSwitch', category: "toAddOptions", defaultValue: false},
-			];
-			for(let i=0;i<settingEntries.length;i++){
-				page.appendChild(createSettingsElement(settingEntries[i], scriptSetting).container);
+			page.appendChild(createSettingsElement({type: 'text', text: settingText.toDisplay, size: "2em", weight: "400", position: "left"}).container);
+			for(const [id, option] of Object.entries(menuButtons)){
+				if(option.sortOnly || option.shortcut)continue;
+				page.appendChild(createMenuToggle(id));
 			}
-			for(let i=1; i<=4; i++){
+			for(const [id, option] of Object.entries(menuButtons)){
+				if(!option.shortcut)continue;
 				const customButtonSettingsContainer = h('div', {
 						style: {
 							display: "flex",
@@ -4886,7 +4837,7 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 						},
 					},
 					createSettingsElement({type: 'border', length: 98, margin: "7px 0 7px 0"},).container,
-					createSettingsElement({id: `shortCutButton${i}`, name: `${settingText.shortCutButton}${i}`, type: 'toggleSwitch', category: "toAddOptions", defaultValue: false}, scriptSetting).container,
+					createMenuToggle(id),
 					h('div', {
 							style: {
 								display: "flex",
@@ -4903,7 +4854,7 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 								textContent: settingText.shortCutButtonDisplayName,
 							},
 						),
-						createSettingsElement({id: `shortCutButton${i}DisplayName`, type: 'textBox'}, scriptSetting).settingsElement,
+						createSettingsElement({id: id + 'DisplayName', type: 'textBox'}, scriptSetting).settingsElement,
 					),
 					h('div', {
 							style: {
@@ -4921,7 +4872,7 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 								textContent: settingText.shortCutButtonUri,
 							},
 						),
-						createSettingsElement({id: `shortCutButton${i}Uri`, type: 'textBox'}, scriptSetting).settingsElement,
+						createSettingsElement({id: id + 'Uri', type: 'textBox'}, scriptSetting).settingsElement,
 					),
 				);
 				page.appendChild(customButtonSettingsContainer);
@@ -4929,12 +4880,6 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 			page.appendChild(createSettingsElement({type: 'border', length: 98, margin: "7px 0 15px 0"}).container);
 			page.appendChild(createSettingsElement({type: 'text', text: settingText.sortOrder, size: "2.5em", weight: "400", position: "left", isHTML: false}).container);
 			page.appendChild(createSettingsElement({type: 'button', text: settingText.sortOrderRestoreDefault, width: "fit-content", event: restoreDefaultSorting}).container);
-
-			const buttonNames = ["homeButton", "exploreButton", "notificationsButton", "connect_peopleButton", "chatButton", "callsButton",
-				"grokButton", "listsButton", "bookmarksButton", "historyButton", "communitiesButton", "premiumButton", "businessButton",
-				"profileButton" , "creatorStudioButton", "adsButton", "createYourSpaceButton", "settingsAndPrivacy",
-				"shortCutButton1", "shortCutButton2", "shortCutButton3", "shortCutButton4"];
-			const buttonList = scriptSetting?.buttonSorting?.length === buttonNames.length ? scriptSetting.buttonSorting : buttonNames;
 
 			const buttonSortingMenuContainer = h('div', {
 					style: {
@@ -4949,20 +4894,28 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 					},
 				},
 			);
-			createButtonSortingMenuContainer();
+			createButtonSortingRows(scriptSetting.buttonSorting);
 			new Sortable(buttonSortingMenuContainer, {
 				animation: 150,
 				ghostClass: 'sortable-ghost',
 				handle: '.handle',
 			});
 			page.appendChild(buttonSortingMenuContainer);
-			page.addEventListener('click', (e)=>{
-				switchDisplaying();
-			});
+			page.addEventListener('click', switchDisplaying);
 			switchDisplaying();
 
-			function createButtonSortingMenuContainer(reset = false){
-				(reset ? buttonNames : buttonList).forEach(name => {
+			function createMenuToggle(id){
+				return createSettingsElement({
+					id,
+					name: getMenuButtonLabel(id),
+					type: 'toggleSwitch',
+					category: 'toAddOptions',
+					defaultValue: menuButtons[id].defaultVisible ?? false,
+				}, scriptSetting).container;
+			}
+
+			function createButtonSortingRows(buttonIds){
+				buttonIds.forEach(id => {
 					const row = h('div', {
 							className: "handle",
 							style: {
@@ -4971,45 +4924,34 @@ button[data-testid="UserCell"] div:has(> [href="https://help.x.com/rules-and-pol
 								borderColor: colors.get('borderColor'),
 								display: "flex",
 							},
-							textContent: name.startsWith('shortCutButton') ? `${settingText.shortCutButton}${name.replace(/^shortCutButton/,'')}` : twitterTextI18n.getText(name.replace(/Button$/, '')),
-							sortId: name,
-							buttonSortingRow: true,
+							textContent: getMenuButtonLabel(id),
+							sortId: id,
 						}
 					);
 					buttonSortingMenuContainer.appendChild(row);
 				});
-				return buttonSortingMenuContainer;
 			}
 
 			function switchDisplaying(){
-				buttonList.forEach(name => {
-					const node = page.querySelector(`[settingID="${name}"]`);
-					if(node){
-						const isChecked = node.getAttribute('isselect') === "true";
-						if(isChecked){
-							buttonSortingMenuContainer.querySelector(`[sortId="${name}"]`).style.display = "flex";
-						}else{
-							buttonSortingMenuContainer.querySelector(`[sortId="${name}"]`).style.display = "none";
-						}
-					}else{
-						buttonSortingMenuContainer.querySelector(`[sortId="${name}"]`).style.display = "flex";
-					}
-				});
+				for(const row of buttonSortingMenuContainer.children){
+					const toggle = page.querySelector(`[settingID="${row.getAttribute('sortId')}"]`);
+					row.style.display = !toggle || toggle.getAttribute('isselect') === 'true' ? 'flex' : 'none';
+				}
 			}
 			function restoreDefaultSorting(){
-				buttonSortingMenuContainer.innerHTML = "";
-				createButtonSortingMenuContainer(true);
+				buttonSortingMenuContainer.replaceChildren();
+				createButtonSortingRows(Object.keys(menuButtons));
 				switchDisplaying();
 			}
 			function save(){
-				const save = [];
-				buttonSortingMenuContainer.querySelectorAll('[buttonSortingRow="true"]').forEach(s=>{
-					const name = s.getAttribute('sortId');
-					save.push(name);
-				});
-				if(!scriptSettings[settingsTarget.targetName])scriptSettings[settingsTarget.targetName] = {};
-				scriptSettings[settingsTarget.targetName].buttonSorting = save;
-				if(sessionData.customizeMenuButton?.addAndSort)sessionData.customizeMenuButton.addAndSort();
+				const settings = scriptSettings.customizeMenuButton ??= {};
+				settings.buttonSorting = Array.from(buttonSortingMenuContainer.children, row => row.getAttribute('sortId'));
+				const active = sessionData.customizeMenuButton;
+				if(active?.nav.isConnected && scriptSettings.makeTwitterLittleUseful.featuresToggle?.customizeMenuButton){
+					active.applySettings();
+				}else{
+					customizeMenuButton().catch(console.error);
+				}
 			}
 			return page;
 		}
